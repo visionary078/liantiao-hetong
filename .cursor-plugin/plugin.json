@@ -1,0 +1,21 @@
+{
+  "name": "liantiao-hetong",
+  "version": "0.1.0",
+  "description": "联条合同：从 Excel 转手链按 1 月范本生成购销合同、提货权转移通知书、过户入库单。条款固定，只换名称与数据。",
+  "author": {
+    "name": "visionary078"
+  },
+  "homepage": "https://github.com/visionary078/liantiao-hetong",
+  "repository": "https://github.com/visionary078/liantiao-hetong",
+  "license": "MIT",
+  "keywords": [
+    "liantiao",
+    "excel",
+    "contract",
+    "wps",
+    "购销合同",
+    "联条",
+    "转手链"
+  ],
+  "logo": "assets/logo.svg"
+}

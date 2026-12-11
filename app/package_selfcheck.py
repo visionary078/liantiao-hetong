@@ -29,6 +29,11 @@ def run(output):
             result["checks"].append("tkinter and Office modules import")
             app = FloatBar(withdrawn=True)
             app.update_idletasks()
+            from branding import logo_path, BRAND
+            assert logo_path().is_file()
+            assert app._brand_icon.width() > 0 and app._brand_icon.height() > 0
+            assert app.brand_header.winfo_exists() and BRAND in app.title()
+            result['checks'].append('original brand logo loads, window icon and brand header initialize')
             result["tcl_version"] = app.tk.call("info", "patchlevel")
             result["checks"].append("actual FloatBar initializes")
             app.batch.records = [new_record({"seller": "测试卖方有限公司", "buyer": "测试买方有限公司",

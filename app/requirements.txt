@@ -1,4 +1,5 @@
 openpyxl
+Pillow
 pypdf
 python-docx
 reportlab

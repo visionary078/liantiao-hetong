@@ -11,11 +11,12 @@ from batch_workflow import Batch, new_record, row_status
 from excel_contract import DATE_FIELDS, FIELDS, BatchExportError, export_xlsx_to_pdf, parse_chain_deals, record_issues, _num, money
 from transfer_sheet import PDF_LAYOUT_VERSION
 from product_templates import PRODUCTS, profile, detect_product
+from branding import BRAND, apply_icon, brand_header
 from friendly_errors import explain, safe_detail
 from generator import load_config
 from office_bridge import default_output_dir, read_active_workbook, read_workbook_file
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 BG, INK, ACCENT = "#f4f6f8", "#18382f", "#17634b"
 
 
@@ -25,7 +26,8 @@ class FloatBar(tk.Tk):
         self.withdrawn = withdrawn
         if withdrawn:
             self.withdraw()
-        self.title("联条合同 " + VERSION)
+        self.title("联条合同 " + VERSION + ' · ' + BRAND)
+        apply_icon(self)
         self.configure(bg=BG)
         self.attributes("-topmost", True)
         self.resizable(False, False)
@@ -45,7 +47,7 @@ class FloatBar(tk.Tk):
         self.status = tk.StringVar(value="先打开链条 Excel，再识别；也可以直接选择文件。")
         frame = ttk.Frame(self, padding=12)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="联条合同", font=("Microsoft YaHei", 13, "bold")).pack(anchor="w")
+        self.brand_header = brand_header(frame, compact=True)
         row = ttk.Frame(frame)
         row.pack(pady=8)
         for text, command in (("识别当前表", self.scan_active), ("选择 Excel 文件", self.scan_file),
@@ -112,8 +114,9 @@ class FloatBar(tk.Tk):
         win = self.api_window = tk.Toplevel(self)
         if self.withdrawn:
             win.withdraw()
-        win.title("API 设置 — 填写与测试")
+        win.title("API 设置 — 填写与测试 · 问造社")
         win.attributes("-topmost", True)
+        brand_header(win)
         panel = ApiKeyPanel(win, on_saved=self.refresh_key)
         panel.pack(fill="both", expand=True, padx=18, pady=18)
         ttk.Label(win, text="“已保存”表示写入本机；“测试通过”表示识别服务可用。", padding=10).pack()
@@ -303,6 +306,7 @@ class FloatBar(tk.Tk):
             button.pack(side="left", padx=(0, 8))
             self.action_buttons.append(button)
         ttk.Label(outer, textvariable=self.status, wraplength=1100).pack(anchor="w", pady=(8, 0))
+        ttk.Label(outer, text='问造社出品', foreground='#647782', font=('Microsoft YaHei', 8)).pack(anchor='e', pady=(3, 0))
         self.refresh_table()
         if self.batch.records:
             self.tree.selection_set(self.batch.records[0]["id"])

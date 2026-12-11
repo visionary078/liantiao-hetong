@@ -19,6 +19,7 @@ a = Analysis(
     datas=extra_tk_data + [
         ("templates", "templates"),
         ("config.json", "."),
+        ("assets", "assets"),
     ],
     hiddenimports=[
         "tkinter",
@@ -64,6 +65,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="LiantiaoHetong",
+    icon=os.path.join(SPECPATH, 'assets', 'wenzaoshe.ico'),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

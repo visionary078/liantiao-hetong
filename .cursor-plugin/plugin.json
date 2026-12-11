@@ -1,7 +1,7 @@
 {
   "name": "liantiao-hetong",
-  "version": "0.1.0",
-  "description": "联条合同：从 Excel 转手链按 1 月范本生成购销合同、提货权转移通知书、过户入库单。条款固定，只换名称与数据。",
+  "version": "0.3.0",
+  "description": "联条合同：增强纤维条板链条识别、逐份人工确认日期、填写 Excel 模板并导出三页合同套件 PDF；保留其他材料原 Word 流程。",
   "author": {
     "name": "visionary078"
   },

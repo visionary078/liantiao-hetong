@@ -1,0 +1,45 @@
+{
+  "piece_unit_prices": {
+    "纤维复合材料": 300000,
+    "复合纤维材料": 300000,
+    "无机纤维材料": 300000
+  },
+  "vat_rate": 0.13,
+  "default_product": "纤维复合材料",
+  "default_unit": "吨",
+  "contract_prefix": "QWFH",
+  "notice_prefix": "HM",
+  "seq_width": 2,
+  "product_presets": {
+    "纤维复合材料": {
+      "contract_prefix": "QWFH",
+      "notice_prefix": "HM",
+      "seq_width": 2,
+      "aliases": ["纤维复合材料", "纤维复合"]
+    },
+    "复合纤维材料": {
+      "contract_prefix": "FHQWCL",
+      "notice_prefix": "FHQWCL",
+      "seq_width": 3,
+      "aliases": ["复合纤维材料", "复合纤维", "复合材料"]
+    },
+    "无机纤维材料": {
+      "contract_prefix": "WJXH",
+      "notice_prefix": "WJXH",
+      "seq_width": 2,
+      "aliases": ["无机纤维材料", "无机纤维"]
+    }
+  },
+  "warehouse": {
+    "name": "上海菡曼国际货运代理有限公司",
+    "address": "上海市青浦区香花桥街道新丹路389号",
+    "contact": "周霞",
+    "phone": "18721127846",
+    "email": "mingding1900@163.com"
+  },
+  "deepseek": {
+    "api_key": "",
+    "base_url": "https://api.siliconflow.cn/v1",
+    "model": "deepseek-ai/DeepSeek-V4-Flash"
+  }
+}

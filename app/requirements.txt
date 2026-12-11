@@ -1,0 +1,5 @@
+openpyxl
+pypdf
+python-docx
+reportlab
+pywin32; sys_platform == "win32"

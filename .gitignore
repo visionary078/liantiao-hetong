@@ -3,3 +3,11 @@ Thumbs.db
 *.pyc
 __pycache__/
 .cursor/
+.venv/
+build/
+dist/
+outputs/
+app/build/
+app/dist/
+app/_test_out/
+.pytest_cache/

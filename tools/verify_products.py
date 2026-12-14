@@ -11,7 +11,7 @@ paths=[]
 for i,product in enumerate(PRODUCTS,1):
     deal=dict(product=product,unit=profile(product)['unit'],seller='测试卖方有限公司',buyer='测试买方有限公司',
               qty=12,unit_price=1000,contract_date='26.12.11',notice_date='26.12.12',transfer_date='26.12.31',
-              contract_no=f'QA-{i}',notice_no=f'NOTICE-{i}',specification='QA-MODEL-01',original_card=f'000{i}-CARD')
+              contract_no=f'QA-{i}',notice_no=f'NOTICE-{i}',specification='QA-MODEL-01',original_card=f'000{i}-CARD',current_card=f'000{i}-CURRENT')
     path=root/(product+'.xlsx');fill_contract_xlsx(deal,path);paths.append(str(path))
 pdfs=export_xlsx_to_pdf(paths)
 for i,(product,pdf) in enumerate(zip(PRODUCTS,pdfs),1):
@@ -20,6 +20,7 @@ for i,(product,pdf) in enumerate(zip(PRODUCTS,pdfs),1):
     for text in texts:
         assert product in text and profile(product)['unit'] in text,(product,text)
     assert f'000{i}-CARD' in texts[2]
+    assert f'000{i}-CURRENT' in texts[2]
     assert 'QA-MODEL-01' in texts[1] and 'QA-MODEL-01' in texts[2]
     if profile(product)['model']:assert 'QA-MODEL-01' in texts[0]
 (root/'result.json').write_text(json.dumps({'passed':True,'pdfs':pdfs},ensure_ascii=False,indent=2),encoding='utf-8')

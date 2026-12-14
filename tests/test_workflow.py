@@ -29,7 +29,7 @@ class WorkflowTests(unittest.TestCase):
         self.deal = {"seller": "测试甲有限公司", "buyer": "测试乙有限公司", "qty": 55,
                      "unit_price": 36000, "contract_date": "2026-12-09", "contract_no": "TEST01",
                      "notice_date": "2026-12-10", "transfer_date": "2026-12-31", "notice_no": "NOTICE01",
-                     "original_card": "CARD-001", "product": "增强纤维条板", "unit": "立方米"}
+                     "original_card": "CARD-001", "current_card": "NEW-CARD-001", "product": "增强纤维条板", "unit": "立方米"}
 
     def tearDown(self):
         self.temp.cleanup()
@@ -249,7 +249,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertGreaterEqual(w['购销合同'].row_dimensions[54].height, 27)
             self.assertIn('$J$55', str(w['购销合同'].print_area))
             self.assertEqual(w['货转通知书']['H4'].value, 'NOTICE01')
-            self.assertIn('购销合同', w['过户入库单']['B14'].value)
+            self.assertEqual(w['过户入库单']['B14'].value, 'NEW-CARD-001')
             self.assertIn('手写或涂改无效', w['过户入库单']['A30'].value)
         finally:
             w.close()
@@ -312,6 +312,28 @@ class WorkflowTests(unittest.TestCase):
         r=new_record({**self.deal,'product':'毫米波雷达','specification':'','original_card':''},1)
         fields={k for k,_ in record_issues(r)}
         self.assertIn('original_card',fields);self.assertIn('specification',fields)
+
+    def test_current_card_is_manual_blank_and_keeps_leading_zeros(self):
+        path=self.root/'cards.xlsx'
+        fill_contract_xlsx({**self.deal,'current_card':'000027-A'},path)
+        self.assertEqual(read_contract_inputs(path)['current_card'],'000027-A')
+        w=load_workbook(path)
+        try:
+            self.assertEqual(w['过户入库单']['B14'].number_format,'@')
+            self.assertIn('购销合同!B5',w['过户入库单']['C4'].value.replace("'",''))
+            self.assertEqual(w['过户入库单']['H6'].value,'CARD-001')
+        finally:w.close()
+        fill_contract_xlsx({**self.deal,'current_card':''},path)
+        self.assertIsNone(read_contract_inputs(path)['current_card'])
+        r=new_record({**self.deal,'current_card':''},1)
+        self.assertIn('current_card',{k for k,_ in record_issues(r)})
+
+    def test_external_current_card_edit_is_loaded_without_replacing_company(self):
+        b=self.batch();r=b.records[0];b.confirm(r);b.save_selected(self.root)
+        w=load_workbook(r['xlsx']);w['过户入库单']['B14']='00000888';w.save(r['xlsx']);w.close()
+        _,changed=b.prepare_export()
+        self.assertEqual(changed[0]['current_card'],'00000888')
+        self.assertEqual(changed[0]['buyer'],self.deal['buyer'])
 
 
 if __name__ == '__main__':

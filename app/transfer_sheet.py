@@ -4,7 +4,7 @@ from openpyxl.worksheet.page import PageMargins
 
 DOCUMENT_SHEETS = ("购销合同", "货转通知书", "过户入库单")
 PRINT_AREAS = ("A1:J55", "A1:I39", "A1:J38")
-PDF_LAYOUT_VERSION = "multi-product-manual-card-1"
+PDF_LAYOUT_VERSION = "multi-product-manual-both-cards-2"
 DATE_FORMAT = 'yyyy"年"m"月"d"日"'
 
 
@@ -39,7 +39,7 @@ def add_transfer_sheet(book, transfer_date=None, deal=None, cells=None):
     put("H4:J5", link("H4", "货转通知书", "H4"))
     put("A6:E6", "（现货权人）")
     put("F6:G7", "原存储卡号：")
-    put("H6:J7", str(deal.get('original_card') or '') or None)
+    put("H6:J7", str(deal['original_card']) if deal.get('original_card') not in (None,'') else None)
     sheet['H6'].number_format = '@'
     put("A8:B9", "转出方：")
     put("C8:E9", link("C8", "购销合同", "B4"))
@@ -51,7 +51,7 @@ def add_transfer_sheet(book, transfer_date=None, deal=None, cells=None):
                         ("G12:H13", "数量"), ("I12:I13", "单位"), ("J12:J13", "备注")):
         put(area, label, bold=True, center=True)
     product_formula = f'=购销合同!{cells["product"]}&IF(货转通知书!C24="","",CHAR(10)&货转通知书!C24)'
-    values = (("A14:A16", 1), ("B14:D16", link("B14", "购销合同", "B5")),
+    values = (("A14:A16", 1), ("B14:D16", str(deal['current_card']) if deal.get('current_card') not in (None,'') else None),
               ("E14:F16", product_formula), ("G14:H16", link("G14", "购销合同", cells['qty'])),
               ("I14:I16", link("I14", "购销合同", cells['unit'])),
               ("J14:J16", f'=IF(购销合同!{cells["amount"]}="","",ROUNDUP(购销合同!{cells["amount"]}/300000,0)&"件")'))
@@ -59,6 +59,7 @@ def add_transfer_sheet(book, transfer_date=None, deal=None, cells=None):
         values = (*values[:-1], ('J14:J16', None))
     for area, value in values:
         put(area, value, center=True)
+    sheet['B14'].number_format = '@'
     for row in range(17, 21):
         for start, end in (("B", "D"), ("E", "F"), ("G", "H")):
             sheet.merge_cells(f"{start}{row}:{end}{row}")

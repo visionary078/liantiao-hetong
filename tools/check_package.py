@@ -15,7 +15,7 @@ def check(executable, output):
     pyz = archive.open_embedded_archive('PYZ.pyz')
     required = ('tkinter', 'tkinter.ttk', 'tkinter.filedialog', 'tkinter.messagebox',
                 'win32timezone', 'wps_float', 'api_setup', 'batch_workflow', 'package_selfcheck',
-                'openpyxl', 'pypdf', 'docx', 'lxml', 'PIL', 'reportlab', 'transfer_sheet')
+                'openpyxl', 'pypdf', 'docx', 'lxml', 'PIL', 'reportlab', 'transfer_sheet', 'contract_sequence')
     missing = [name for name in required if name not in pyz.toc]
     if missing:
         raise RuntimeError(f'Required Python modules missing from executable: {missing}')

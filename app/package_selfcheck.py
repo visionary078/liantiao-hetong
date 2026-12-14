@@ -39,7 +39,7 @@ def run(output):
             app.batch.records = [new_record({"seller": "测试卖方有限公司", "buyer": "测试买方有限公司",
                                             "qty": 1, "unit_price": 2, "contract_date": "2026-12-09",
                                             "contract_no": "STARTUP-CHECK", "notice_no": "NOTICE-CHECK",
-                                            "notice_date": "26.12.5", "transfer_date": "26.12.6", 'original_card': '001-QA'}, 1)]
+                                            "notice_date": "26.12.5", "transfer_date": "26.12.6", 'original_card': '001-QA', 'current_card': '000-CURRENT-QA'}, 1)]
             app.show_review()
             app.update_idletasks()
             assert len(app.tree.get_children()) == 1
@@ -100,6 +100,7 @@ def run(output):
                     assert book['购销合同']['D11'].value == '台'
                     assert book['购销合同']['B11'].value == 'QA-MODEL-FROZEN'
                     assert book['过户入库单']['H6'].value == '001-QA'
+                    assert book['过户入库单']['B14'].value == '000-CURRENT-QA'
                 finally:
                     book.close()
             finally:
@@ -115,6 +116,29 @@ def run(output):
             assert "已保存" in panel.saved_state.get()
             assert "已保存" in app.key_status.get()
             result["checks"].append("Key save shows persistent saved status with empty entry")
+            seed=dict(app.batch.records[0])
+            app.batch.records.extend([new_record(seed,2),new_record(seed,3)])
+            app.refresh_table()
+            app.show_sequence_dialog()
+            assert app.sequence_dialog.winfo_exists()
+            app.sequence_inputs['number'].set('QA009')
+            app.sequence_inputs['date'].set('2026-12-18')
+            app.sequence_inputs['width'].set('3')
+            original_confirm=messagebox.askyesno
+            try:
+                messagebox.askyesno=lambda *args,**kwargs: True
+                app.sequence_apply_button.invoke()
+            finally:
+                messagebox.askyesno=original_confirm
+            assert [r['contract_no'] for r in app.batch.records]==['QA009','QA010','QA011']
+            assert [r['contract_date'] for r in app.batch.records]==['2026-12-18','2026-12-21','2026-12-22']
+            app.variables['contract_no'].set('MANUAL-QA')
+            app.variables['contract_date'].set('2026-12-25')
+            app.apply_editor()
+            assert app.batch.records[0]['contract_no']=='MANUAL-QA'
+            assert app.batch.records[0]['contract_date']=='2026-12-25'
+            assert app.batch.records[1]['contract_date']=='2026-12-21'
+            result['checks'].append('bulk scheduling dialog, Friday-to-Monday dates, and independent manual edits')
             app.update_idletasks()
             app.destroy()
             app = None

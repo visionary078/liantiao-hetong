@@ -63,6 +63,32 @@ class Batch:
     def selected(self):
         return [r for r in self.records if r.get("selected")]
 
+    def sequence_preview(self, start_number, start_date, skip_weekends=True, serial_width=None):
+        from contract_sequence import sequence_plan
+        plan = sequence_plan(self.selected(), start_number, start_date, skip_weekends, serial_width)
+        chosen_ids = {item['id'] for item in plan}
+        used = {str(r.get('contract_no') or '').strip() for r in self.records if r['id'] not in chosen_ids}
+        duplicate = next((item['contract_no'] for item in plan if item['contract_no'] in used), None)
+        if duplicate:
+            raise ValueError(f'合同号 {duplicate} 与未勾选合同重复，请调整起始合同号。')
+        return plan
+
+    def apply_sequence(self, start_number, start_date, skip_weekends=True, serial_width=None):
+        import copy
+        plan = self.sequence_preview(start_number, start_date, skip_weekends, serial_width)
+        lookup = {r['id']: r for r in self.records}
+        before = [(lookup[item['id']], copy.deepcopy(lookup[item['id']])) for item in plan]
+        try:
+            for item in plan:
+                self.edit(lookup[item['id']], {key:item[key] for key in ('contract_no','contract_date')})
+            self.persist()
+        except Exception:
+            for record, original in before:
+                record.clear()
+                record.update(original)
+            raise
+        return plan
+
     def edit(self, record, values):
         values = dict(values)
         for field in DATE_FIELDS:

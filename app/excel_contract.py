@@ -18,7 +18,7 @@ from product_templates import profile, workbook_cells
 TEMPLATE_NAME = "增强纤维条板合同模版.xlsx"
 FIELDS = {"seller": "卖方", "buyer": "买方", "qty": "数量", "unit_price": "含税单价", "contract_date": "合同日期", "contract_no": "合同编号",
           "notice_date": "通知书签发日期", "transfer_date": "过户／仓储截止日", "notice_no": "通知书／过户凭证号",
-          "original_card": "原存储卡号", "product": "品类", "unit": "计量单位", "specification": "规格型号"}
+          "original_card": "原存储卡号", "current_card": "现储存卡号（手填）", "product": "品类", "unit": "计量单位", "specification": "规格型号"}
 DATE_FIELDS = ("contract_date", "notice_date", "transfer_date")
 
 
@@ -233,7 +233,8 @@ def read_contract_inputs(path):
             raise ValueError("这是旧版单页／两页 Excel，缺少“过户入库单”。请点击保存合同 Excel 另存三页新版，原文件会保留。")
         notice = wb["货转通知书"]
         values.update(notice_date=notice["C37"].value, notice_no=notice["H4"].value,
-                      transfer_date=wb["过户入库单"]["H8"].value, original_card=wb["过户入库单"]["H6"].value)
+                      transfer_date=wb["过户入库单"]["H8"].value, original_card=wb["过户入库单"]["H6"].value,
+                      current_card=wb["过户入库单"]["B14"].value)
         for field, value in values.items():
             if isinstance(value, str) and value.startswith("="):
                 raise ValueError(f"{FIELDS[field]}目前是公式，请在 Excel 中填入确定的值再导出。")

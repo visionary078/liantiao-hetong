@@ -16,7 +16,7 @@ from friendly_errors import explain, safe_detail
 from generator import load_config
 from office_bridge import default_output_dir, read_active_workbook, read_workbook_file
 
-VERSION = "0.3.1"
+VERSION = "0.3.3"
 BG, INK, ACCENT = "#f4f6f8", "#18382f", "#17634b"
 
 
@@ -219,6 +219,7 @@ class FloatBar(tk.Tk):
             d['unit'] = profile(product)['unit']
             d.setdefault('specification', '')
             d['original_card'] = ''
+            d['current_card'] = ''
         return deals, info
 
     def scan_done(self, result):
@@ -250,6 +251,7 @@ class FloatBar(tk.Tk):
         top = ttk.Frame(outer)
         top.pack(fill="x", pady=(0, 8))
         for label, command in (("全选", lambda: self.select_all(True)), ("全不选", lambda: self.select_all(False)),
+                               ("批量合同号／日期", self.show_sequence_dialog),
                                ("下一项待确认", self.next_issue), ("确认全部勾选", self.confirm_selected)):
             ttk.Button(top, text=label, command=command).pack(side="left", padx=(0, 6))
         table = ttk.Frame(outer)
@@ -320,6 +322,92 @@ class FloatBar(tk.Tk):
             self.review = None
             self.current_id = None
             self.attributes("-topmost", True)
+
+    def show_sequence_dialog(self):
+        if self.busy:
+            return
+        self.commit_editor()
+        selected = self.batch.selected()
+        if not selected:
+            messagebox.showinfo('先勾选合同', '请勾选需要排列的合同；未勾选的合同不会占用编号和日期。', parent=self.review)
+            return
+        win = tk.Toplevel(self.review)
+        if self.withdrawn:
+            win.withdraw()
+        win.title('批量填写合同号和签订日期')
+        win.geometry('700x560')
+        win.minsize(620, 500)
+        win.transient(self.review)
+        body = ttk.Frame(win, padding=16)
+        body.pack(fill='both', expand=True)
+        ttk.Label(body, text=f'按列表顺序填写已勾选的 {len(selected)} 份合同，每份日期递增一天。', wraplength=650).pack(anchor='w')
+        form = ttk.Frame(body)
+        form.pack(fill='x', pady=10)
+        start_no = tk.StringVar(value=selected[0].get('contract_no') or '')
+        start_day = tk.StringVar(value=selected[0].get('contract_date') or '')
+        width = tk.StringVar()
+        weekends = tk.BooleanVar(value=True)
+        for row, (label, variable) in enumerate((('起始合同号',start_no),('起始签订日期',start_day),('流水号位数（可留空）',width))):
+            ttk.Label(form,text=label).grid(row=row,column=0,sticky='w',pady=5)
+            ttk.Entry(form,textvariable=variable,width=36).grid(row=row,column=1,sticky='ew',padx=8)
+        form.columnconfigure(1,weight=1)
+        ttk.Checkbutton(body,text='跳过周六、周日（起始日期在周末时顺延至周一）',variable=weekends).pack(anchor='w')
+        ttk.Label(body,text='如 HT202612001 的流水号位数填 3，只递增末尾 001；留空时递增末尾整段数字。\n这里只排列合同号和签订日期；签发日期、过户日期保留原值。',wraplength=650).pack(anchor='w',pady=8)
+        tree = ttk.Treeview(body,columns=('index','number','date'),show='headings',height=7)
+        for col,label,col_width in (('index','原列表序号',90),('number','排列后的合同号',300),('date','签订日期',150)):
+            tree.heading(col,text=label)
+            tree.column(col,width=col_width)
+        tree.pack(fill='both',expand=True)
+        status = tk.StringVar()
+        ttk.Label(body,textvariable=status,foreground='#975512',wraplength=650).pack(anchor='w',pady=7)
+        buttons = ttk.Frame(body)
+        buttons.pack(fill='x')
+        def preview(*_args):
+            tree.delete(*tree.get_children())
+            try:
+                plan = self.batch.sequence_preview(start_no.get(),start_day.get(),weekends.get(),width.get().strip())
+            except ValueError as error:
+                status.set(str(error))
+                apply_button.configure(state='disabled')
+                return None
+            for item in plan[:50]:
+                tree.insert('','end',values=(item['index'],item['contract_no'],item['contract_date']))
+            status.set(f'将写入 {len(plan)} 份合同'+('，预览显示前 50 份。' if len(plan)>50 else '。')+'写入后仍可逐份手动修改。')
+            apply_button.configure(state='normal')
+            return plan
+        def apply():
+            plan = preview()
+            if not plan:
+                return
+            lookup = {r['id']:r for r in selected}
+            overwritten = sum(any(str(lookup[item['id']].get(k) or '').strip() and str(lookup[item['id']].get(k)).strip()!=item[k]
+                                  for k in ('contract_no','contract_date')) for item in plan)
+            if overwritten and not messagebox.askyesno('确认覆盖已有合同号／日期',f'其中 {overwritten} 份已有合同号或日期会被替换。\n其他字段保留，写入后仍能手动修改。\n确定按当前预览排列吗？',parent=win):
+                return
+            try:
+                self.batch.apply_sequence(start_no.get(),start_day.get(),weekends.get(),width.get().strip())
+            except Exception as error:
+                self.error(error,'批量填写合同号和日期')
+                return
+            current = self.record()
+            if current:
+                for key in ('contract_no','contract_date'):
+                    self.variables[key].set(current.get(key) or '')
+            win.destroy()
+            self.refresh_table()
+            self.show_question()
+            self.status.set(f'已排列 {len(plan)} 份合同的编号及签订日期，可在列表下方逐份修改。请保存新版 Excel 后导出。')
+        ttk.Button(buttons,text='取消',command=win.destroy).pack(side='left')
+        apply_button=ttk.Button(buttons,text='应用到勾选合同',command=apply)
+        apply_button.pack(side='right')
+        for variable in (start_no,start_day,width,weekends):
+            variable.trace_add('write',preview)
+        preview()
+        if not self.withdrawn:
+            win.grab_set()
+        self.sequence_dialog = win
+        self.sequence_inputs = dict(number=start_no, date=start_day, width=width, skip_weekends=weekends)
+        self.sequence_apply_button = apply_button
 
     def record(self, record_id=None):
         return next((r for r in self.batch.records if r["id"] == (record_id or self.current_id)), None)
